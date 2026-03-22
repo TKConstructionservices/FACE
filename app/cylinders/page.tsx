@@ -1,0 +1,4 @@
+import PageHeader from "@/components/PageHeader";
+export default function CylindersPage() {
+  return <><PageHeader title="Cylinders, transfers, and dispositions" description="Manage cylinder identifiers, custody transfers, and reclaim or destruction outcomes." /><div className="grid grid-3"><div className="card"><h3>Cylinders</h3><p className="muted">Track refrigerant type, recovery event, custody start date, storage location, and photo evidence.</p></div><div className="card"><h3>Custody transfers</h3><p className="muted">Track transfer chain between technician, station, wholesaler, recycler, or destruction facility.</p></div><div className="card"><h3>Final dispositions</h3><p className="muted">Record reclaim vs destroy actions and supporting documents from the authorized receiver.</p></div></div></>;
+}

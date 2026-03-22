@@ -1,0 +1,297 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Technician {
+  id                     String   @id @default(cuid())
+  technicianId           String   @unique
+  fullName               String
+  phone                  String?
+  email                  String?
+  companyAffiliation     String?
+  certificationType      String?
+  epa608Number           String?
+  issuingAuthority       String?
+  expirationDate         DateTime?
+  statesOfOperation      String?
+  certificationPhotoLink String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  jobs               Job[]
+  recoveryEvents     RecoveryEvent[]
+  auditRecords       AuditRecord[]
+  faceScores         FaceScore[]
+  equipmentPurchases EquipmentPurchase[]
+}
+
+model Company {
+  id                               String   @id @default(cuid())
+  companyId                        String   @unique
+  name                             String
+  primaryContact                   String?
+  contactEmail                     String?
+  serviceArea                      String?
+  numberOfFaceCertifiedTechnicians Int?
+  participationType                String?
+  faceCompanyScore                 Float?
+  lastEsgReport                    DateTime?
+  createdAt                        DateTime @default(now())
+  updatedAt                        DateTime @updatedAt
+
+  jobs               Job[]
+  esgReports         EsgReport[]
+  equipmentPurchases EquipmentPurchase[]
+}
+
+model Job {
+  id                 String   @id @default(cuid())
+  jobId              String   @unique
+  technicianRefId    String
+  companyRefId       String?
+  jobDate            DateTime?
+  jobLocation        String?
+  gpsCoordinates     String?
+  equipmentType      String?
+  manufacturer       String?
+  modelNumber        String?
+  serialNumber       String?
+  yearOfManufacture  Int?
+  refrigerantType    String?
+  estimatedChargeLbs Float?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  technician           Technician             @relation(fields: [technicianRefId], references: [id])
+  company              Company?               @relation(fields: [companyRefId], references: [id])
+  recoveryEvents       RecoveryEvent[]
+  materialDispositions MaterialDisposition[]
+  auditRecords         AuditRecord[]
+  chainOfCustodyTraces ChainOfCustodyTrace[]
+  equipmentPurchases   EquipmentPurchase[]
+}
+
+model RecoveryEvent {
+  id                        String   @id @default(cuid())
+  recoveryEventId           String   @unique @default(cuid())
+  jobRefId                  String
+  technicianRefId           String
+  refrigerantType           String
+  recoveredAmount           Float?
+  recoveryMethod            String?
+  recoveryCylinderId        String?
+  cylinderCertificationDate DateTime?
+  recoveryDate              DateTime?
+  recoveryLocation          String?
+  photoEvidence             String?
+  epaComplianceFlag         String?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  job                    Job                    @relation(fields: [jobRefId], references: [id])
+  technician             Technician             @relation(fields: [technicianRefId], references: [id])
+  refrigerantInventories RefrigerantInventory[]
+}
+
+model MaterialDisposition {
+  id                     String   @id @default(cuid())
+  materialId             String   @unique
+  jobRefId               String
+  materialCategory       String
+  weight                 Float?
+  disposition            String?
+  receivingFacilityType  String?
+  facilityName           String?
+  dateDelivered          DateTime?
+  proofOfTransfer        String?
+  faceVerificationStatus String?
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  job              Job              @relation(fields: [jobRefId], references: [id])
+  metalInventories MetalInventory[]
+}
+
+model AuditRecord {
+  id                    String   @id @default(cuid())
+  auditRecordId         String   @unique
+  jobRefId              String
+  technicianRefId       String
+  complianceType        String?
+  verificationMethod    String?
+  verificationTimestamp String?
+  verifiedBy            String?
+  recordStatus          String?
+  exportable            String?
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  job        Job        @relation(fields: [jobRefId], references: [id])
+  technician Technician @relation(fields: [technicianRefId], references: [id])
+}
+
+model FaceScore {
+  id                        String   @id @default(cuid())
+  technicianRefId           String
+  totalJobsLogged           Int?
+  recoveryComplianceRate    Float?
+  materialDocumentationRate Float?
+  auditPassRate             Float?
+  faceScore                 Float?
+  lastUpdated               DateTime?
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+
+  technician Technician @relation(fields: [technicianRefId], references: [id])
+}
+
+model EsgReport {
+  id                           String   @id @default(cuid())
+  reportId                     String   @unique
+  companyRefId                 String
+  reportingPeriod              String?
+  totalJobs                    Int?
+  totalRefrigerantRecovered    Float?
+  totalMaterialsDiverted       Float?
+  numberOfCertifiedTechnicians Int?
+  esgScoreContribution         Float?
+  exportFormat                 String?
+  createdAt                    DateTime @default(now())
+  updatedAt                    DateTime @updatedAt
+
+  company Company @relation(fields: [companyRefId], references: [id])
+}
+
+model Cylinder {
+  id                String   @id @default(cuid())
+  cylinderId        String   @unique
+  refrigerantType   String?
+  custodyHolder     String?
+  custodyStartDate  DateTime?
+  storageLocation   String?
+  cylinderPhotoLink String?
+  conditionNotes    String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  custodyTransfers  CustodyTransfer[]
+  finalDispositions FinalDisposition[]
+}
+
+model CustodyTransfer {
+  id                  String   @id @default(cuid())
+  transferId          String   @unique
+  fromCustodyHolder   String?
+  toCustodyHolder     String?
+  cylinderRefId       String
+  transferDate        DateTime?
+  transferLocation    String?
+  photoEvidenceLink   String?
+  signaturesConfirmed String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  cylinder Cylinder @relation(fields: [cylinderRefId], references: [id])
+}
+
+model FinalDisposition {
+  id                      String   @id @default(cuid())
+  dispositionId           String   @unique
+  receivingFacilityName   String?
+  cylinderRefId           String
+  actionTaken             String?
+  dispositionDate         DateTime?
+  authorizedSigner        String?
+  dispositionDocumentLink String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  cylinder Cylinder @relation(fields: [cylinderRefId], references: [id])
+}
+
+model ChainOfCustodyTrace {
+  id                      String   @id @default(cuid())
+  traceId                 String   @unique @default(cuid())
+  jobRefId                String
+  equipmentIdentifier     String?
+  technicianLicenseNumber String?
+  recoveryDataGps         String?
+  refrigerantType         String?
+  estimatedCharge         Float?
+  calculatedNetRecovery   Float?
+  cylinderId              String?
+  cylinderPreWeight       Float?
+  cylinderPostWeight      Float?
+  netCapturedWeight       Float?
+  transferToFacility      String?
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  job Job @relation(fields: [jobRefId], references: [id])
+}
+
+model EquipmentPurchase {
+  id                       String   @id @default(cuid())
+  purchaseId               String   @unique
+  companyRefId             String
+  technicianRefId          String?
+  jobRefId                 String?
+  equipmentType            String
+  manufacturer             String?
+  modelNumber              String?
+  serialNumber             String?
+  purchasePrice            Float
+  purchaseDate             DateTime @default(now())
+  purchaseNotes            String?
+  expectedRefrigerantValue Float?
+  expectedMetalValue       Float?
+  status                   String?  @default("purchased")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+
+  company                Company               @relation(fields: [companyRefId], references: [id])
+  technician             Technician?           @relation(fields: [technicianRefId], references: [id])
+  job                    Job?                  @relation(fields: [jobRefId], references: [id])
+  refrigerantInventories RefrigerantInventory[]
+  metalInventories       MetalInventory[]
+}
+
+model RefrigerantInventory {
+  id                   String   @id @default(cuid())
+  inventoryId          String   @unique
+  equipmentPurchaseRefId String?
+  recoveryEventRefId   String?
+  refrigerantType      String
+  poundsRecovered      Float?
+  buyValue             Float?
+  sellValue            Float?
+  sellPricePerLb       Float?
+  status               String?  @default("in_stock")
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  equipmentPurchase EquipmentPurchase? @relation(fields: [equipmentPurchaseRefId], references: [id])
+  recoveryEvent     RecoveryEvent?     @relation(fields: [recoveryEventRefId], references: [id])
+}
+
+model MetalInventory {
+  id                      String   @id @default(cuid())
+  inventoryId             String   @unique
+  equipmentPurchaseRefId  String?
+  materialDispositionRefId String?
+  metalCategory           String?
+  weightLbs               Float?
+  buyValue                Float?
+  sellValue               Float?
+  status                  String?  @default("in_stock")
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  equipmentPurchase  EquipmentPurchase?  @relation(fields: [equipmentPurchaseRefId], references: [id])
+  materialDisposition MaterialDisposition? @relation(fields: [materialDispositionRefId], references: [id])
+}
